@@ -10,7 +10,9 @@ The project uses articles from FakeNewsNet, covering GossipCop and PolitiFact, a
 
 ```text
 Project/
-│
+├──phase1.ipynb
+├──phase2.ipynb
+├──phase3.ipynb
 ├── Phase4.ipynb
 ├── Phase5.ipynb
 ├── fakenewsnet_cleaned_final.csv
