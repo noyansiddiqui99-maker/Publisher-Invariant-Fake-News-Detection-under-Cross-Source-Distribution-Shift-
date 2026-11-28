@@ -10,31 +10,16 @@ The project uses articles from FakeNewsNet, covering GossipCop and PolitiFact, a
 
 ```text
 Project/
+/notebooks
 ├──phase1.ipynb
 ├──phase2.ipynb
 ├──phase3.ipynb
 ├── Phase4.ipynb
 ├── Phase5.ipynb
-├── fakenewsnet_cleaned_final.csv
-│
-├── phase4_all_runs.csv
-├── phase4_summary.csv
-├── phase4_drop_table.csv
-├── phase4_publisher_shortcut.csv
-├── phase4_publisher_bias.csv
-├── phase4_chart_models.png
-├── phase4_chart_publishers.png
-│
-└── results/
-    ├── phase5_all_runs.csv
-    ├── phase5_drop_table.csv
-    ├── phase5_publisher_shortcut.csv
-    ├── phase5_purity.csv
-    ├── phase5_cross_source.csv
-    ├── phase5_publisher_errors.csv
-    ├── phase5_source_errors.csv
-    ├── phase5_threshold.csv
-    └── phase5_top_features.csv
+/datasets
+├── all the datasets
+
+
 ```
 
 ## Requirements
