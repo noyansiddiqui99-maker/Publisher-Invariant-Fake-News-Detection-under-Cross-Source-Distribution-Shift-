@@ -1,0 +1,10 @@
+model,score,random,held_out,drop,ci_low,ci_high,wilcoxon_p,held_out_std
+MLP adversary lam=0.0,f1,0.572,0.589,-0.016,-0.049,0.016,0.452,0.07
+MLP adversary lam=0.0,bal_acc,0.716,0.724,-0.008,-0.022,0.005,0.368,0.024
+MLP adversary lam=0.0,auc,0.791,0.798,-0.007,-0.022,0.005,0.756,0.022
+MLP adversary lam=0.5,f1,0.579,0.593,-0.014,-0.043,0.016,0.498,0.068
+MLP adversary lam=0.5,bal_acc,0.718,0.725,-0.007,-0.019,0.006,0.216,0.024
+MLP adversary lam=0.5,auc,0.795,0.806,-0.011,-0.024,0.002,0.177,0.026
+MLP adversary lam=1.0,f1,0.574,0.587,-0.013,-0.045,0.021,0.33,0.065
+MLP adversary lam=1.0,bal_acc,0.713,0.719,-0.006,-0.021,0.01,0.349,0.022
+MLP adversary lam=1.0,auc,0.79,0.802,-0.012,-0.026,0.003,0.09,0.027
