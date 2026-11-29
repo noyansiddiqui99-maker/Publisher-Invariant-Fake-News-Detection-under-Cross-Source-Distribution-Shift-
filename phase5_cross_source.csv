@@ -1,4 +1,0 @@
-train_test,n_train,n_test,actual_fake_share,pred_fake_share,acc,bal_acc,prec,rec,f1,auc
-GossipCop -> PolitiFact,1951,144,0.514,0.097,0.514,0.525,0.643,0.122,0.205,0.386
-PolitiFact -> GossipCop,144,1951,0.243,0.849,0.343,0.53,0.256,0.895,0.398,0.501
-PolitiFact only (5-fold CV),144,144,0.514,0.562,0.743,0.742,0.728,0.797,0.761,0.8

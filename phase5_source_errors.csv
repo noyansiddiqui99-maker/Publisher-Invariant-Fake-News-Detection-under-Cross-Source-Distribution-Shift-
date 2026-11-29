@@ -1,3 +1,0 @@
-source,n,fake_rate,pred_fake_rate,fpr,fnr,acc
-gossipcop,1951,0.24,0.22,0.1,0.4,0.83
-politifact,144,0.51,0.2,0.04,0.65,0.65
