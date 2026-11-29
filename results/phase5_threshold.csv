@@ -1,0 +1,5 @@
+variant,threshold,f1,rec,prec,gc_rec,gc_fpr,pf_rec,pf_fpr,p_f1,p_recall
+Default (threshold 0),0.0,0.602,0.541,0.691,0.581,0.09,0.292,0.08,,
+Tuned threshold,-0.162,0.611,0.649,0.601,0.677,0.169,0.483,0.272,0.17,0.0
+PolitiFact weight x5,0.0,0.619,0.634,0.61,0.648,0.15,0.559,0.205,0.09,0.0
+Weight x5 + tuned threshold,-0.065,0.613,0.672,0.579,0.684,0.187,0.613,0.264,0.133,0.0
