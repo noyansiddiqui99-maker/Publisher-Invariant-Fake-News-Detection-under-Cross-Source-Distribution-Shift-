@@ -1,0 +1,7 @@
+model,train_test,actual_fake_share,pred_fake_share,acc,bal_acc,prec,rec,f1,auc
+MLP adversary lam=0.0,gossipcop -> politifact,0.514,0.361,0.417,0.42,0.404,0.284,0.333,0.406
+MLP adversary lam=0.0,politifact -> gossipcop,0.243,0.898,0.312,0.523,0.252,0.932,0.397,0.546
+MLP adversary lam=0.5,gossipcop -> politifact,0.514,0.382,0.438,0.441,0.436,0.324,0.372,0.426
+MLP adversary lam=0.5,politifact -> gossipcop,0.243,0.904,0.312,0.526,0.254,0.943,0.4,0.556
+MLP adversary lam=1.0,gossipcop -> politifact,0.514,0.403,0.403,0.405,0.397,0.311,0.348,0.401
+MLP adversary lam=1.0,politifact -> gossipcop,0.243,0.894,0.314,0.523,0.252,0.928,0.397,0.565
