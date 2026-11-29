@@ -1,36 +1,53 @@
 # Publisher-Invariant Fake News Detection under Cross-Source Distribution Shift
 
+**Group F26-08** — Sanan Zahid (24L-2580), Noyan Siddiqui (24L-2593), Munam Ansari (24L-2525)
+
 ## Project Overview
 
-This project investigates whether fake news detection models rely on publisher-specific patterns rather than actual article content. It evaluates model performance under random splits and publisher-held-out splits to study generalization to unseen publishers.
+This project investigates whether fake news detection models rely on publisher-specific patterns rather than actual article content. It evaluates model performance under random splits and publisher-held-out splits to study generalization to unseen publishers, and under cross-source splits (GossipCop and PolitiFact) to study generalization to an unseen source.
 
-The project uses articles from FakeNewsNet, covering GossipCop and PolitiFact, and compares different machine learning models and evaluation approaches.
+The project uses articles from FakeNewsNet (GossipCop and PolitiFact). Models are TF-IDF + Logistic Regression and Linear SVM, compared with a majority baseline (Naive Bayes was tested in Phases 3 and 4).
+
+**Main findings**
+
+| Question | Result |
+| --- | --- |
+| Unseen publishers (Logistic Regression F1, 20 seeds) | 0.631 random vs 0.614 held-out; drop 0.017, 95% CI -0.023 to 0.057 |
+| Is the publisher name a shortcut? | Publisher-only model: balanced accuracy 0.635 (random) falls to 0.500 (held-out); the text model does not depend mainly on it |
+| Unseen source | GossipCop to PolitiFact: recall 0.122, ROC-AUC 0.386 (below chance) |
+| Main error | Missed fake news; threshold tuning raises recall 0.540 to 0.650 but doubles false alarms |
+
+Conclusion: robust to unseen publishers inside one source, not robust to an unseen source. Full details are in `report/`.
 
 ## Project Structure
 
 ```text
-Project/
-/notebooks
-├──phase1.ipynb
-├──phase2.ipynb
-├──phase3.ipynb
-├── Phase4.ipynb
-├── Phase5.ipynb
-/datasets
-├── all the datasets
-
-
+.
+├── README.md
+├── requirements.txt
+├── predict.py                      demo: classify a new article with the saved model
+├── notebooks/
+│   ├── phase1.ipynb                Phase 1
+│   ├── phase2.ipynb                Phase 2: data collection and cleaning
+│   ├── phase3.ipynb                Phase 3: model development
+│   ├── Phase4.ipynb                Phase 4: evaluation and comparative analysis
+│   └── Phase5.ipynb                Phase 5: 20-seed analysis (writes results/)
+├── datasets/
+│   └── fakenewsnet_cleaned_final.csv   (and the other dataset files)
+├── models/
+│   └── tfidf_logreg.pkl            final TF-IDF + Logistic Regression pipeline
+├── results/                        tables and figures written by Phase5.ipynb
+└── report/
+    ├── report.pdf
+    └── report.tex
 ```
 
 ## Requirements
 
-* Python 3.9 or later
-* Jupyter Notebook
-* pandas
-* numpy
-* matplotlib
-* scikit-learn
-* scipy
+* Python 3.11 or later (tested in Google Colab, CPU only)
+* Pinned versions are in `requirements.txt`: numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1, scipy 1.16.3, matplotlib 3.10.0, joblib, jupyter
+
+The saved model was created with scikit-learn 1.6.1. Use that version to load it without warnings.
 
 ## Setup Instructions
 
@@ -64,30 +81,29 @@ source venv/bin/activate
 ### 3. Install dependencies
 
 ```bash
-pip install pandas numpy matplotlib scikit-learn scipy jupyter
+pip install -r requirements.txt
 ```
 
 ### 4. Add the dataset
 
-Place the cleaned dataset file in the same directory as the notebooks:
+The notebooks read `fakenewsnet_cleaned_final.csv` from the folder they are run in. Copy it next to the notebooks:
 
-```text
-fakenewsnet_cleaned_final.csv
+```bash
+cp datasets/fakenewsnet_cleaned_final.csv notebooks/
 ```
 
-The dataset is used by both Phase 4 and Phase 5 notebooks.
+The file is used by both the Phase 4 and Phase 5 notebooks.
 
 ## Usage
 
 ### Phase 4 — Evaluation and Comparative Analysis
 
-Open and run:
-
 ```bash
+cd notebooks
 jupyter notebook Phase4.ipynb
 ```
 
-Phase 4 evaluates multiple machine learning models using random and publisher-held-out splits. It also investigates publisher-related bias and model performance across publishers and sources.
+Phase 4 evaluates multiple machine learning models using random and publisher-held-out splits (5 seeds). It also investigates publisher-related bias and model performance across publishers and sources. Runtime is about 80 seconds.
 
 The notebook includes:
 
@@ -104,13 +120,12 @@ The notebook generates CSV tables and figures for further analysis.
 
 ### Phase 5 — Output and Analysis
 
-Open and run:
-
 ```bash
+cd notebooks
 jupyter notebook Phase5.ipynb
 ```
 
-Phase 5 performs deeper analysis using masked article text and 20 different seeds.
+Phase 5 performs deeper analysis using masked article text and 20 different seeds (0 to 19). Runtime is about 3 minutes.
 
 It includes:
 
@@ -125,13 +140,27 @@ It includes:
 * Top feature analysis
 * Figures and summary of findings
 
-Generated outputs are saved inside the `results/` directory.
+Generated outputs are saved inside the `results/` directory. The final cell of the notebook fits the final model on all 2,095 articles and saves it to `models/tfidf_logreg.pkl`.
+
+## Using the Trained Model
+
+`predict.py` loads the saved model, applies the same masking rule as the notebooks and prints FAKE or REAL with the model score.
+
+```bash
+python predict.py "paste the full article text here"
+python predict.py --file article.txt
+python predict.py --file article.txt --threshold -0.17
+```
+
+The last command uses the tuned threshold from the report (-0.170), which finds more fake articles but gives more false alarms. Articles should have at least 50 words.
+
+The model is trained mostly on GossipCop (entertainment) articles and is not reliable on other sources (see report, Section 5.2).
 
 ## Evaluation Approach
 
 ### Random Split
 
-Articles are randomly divided into training and testing sets while maintaining the class distribution. Articles from the same publisher may appear in both sets.
+Articles are randomly divided into training and testing sets (80% / 20%) while maintaining the class distribution. Articles from the same publisher may appear in both sets.
 
 ### Publisher-Held-Out Split
 
@@ -150,14 +179,21 @@ This evaluates performance when the source of the articles changes.
 
 ## Results
 
-The notebooks generate performance tables, statistical comparisons, publisher-related analysis, error analysis, and visualizations.
+The notebooks generate performance tables, statistical comparisons, publisher-related analysis, error analysis, and visualizations in `results/`. These outputs are used in the final report (`report/report.pdf`).
 
-The generated outputs are used for the Phase 6 report and to analyze the effect of publisher distribution shift on fake news detection.
+## Reproducibility
+
+* All splits use fixed seeds (Phase 5: 0 to 19; Phase 4: 5 seeds), so a re-run with the versions in `requirements.txt` gives the same numbers.
+* Other scikit-learn versions can change how publishers are assigned to cross-validation folds, which slightly shifts the grouped cross-validation tables (for example, the Daily Mail false negative rate was 0.40 and became 0.47 on one re-run). The conclusions do not change.
+
+## Data Note
+
+FakeNewsNet provides only article URLs and titles. The article text was crawled by us (requests + BeautifulSoup): 2,549 of 6,000 attempted links returned text, and 2,095 articles remained after cleaning (548 fake, 1,547 real; 1,951 GossipCop, 144 PolitiFact; 385 publishers). The dataset file is for coursework use only.
 
 ## Notes
 
 * The dataset file is required before running either notebook.
-* Run the notebooks from the project directory so the dataset and output paths resolve correctly.
+* Run the notebooks from the folder that contains the dataset so the file and output paths resolve correctly.
 * Phase 5 creates the `results/` directory automatically.
 * Phase 4 outputs are saved in the current working directory.
 * Running all cells in order is recommended.
