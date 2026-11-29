@@ -6,18 +6,20 @@
 
 This project investigates whether fake news detection models rely on publisher-specific patterns rather than actual article content. It evaluates model performance under random splits and publisher-held-out splits to study generalization to unseen publishers, and under cross-source splits (GossipCop and PolitiFact) to study generalization to an unseen source.
 
-The project uses articles from FakeNewsNet (GossipCop and PolitiFact). Models are TF-IDF + Logistic Regression and Linear SVM, compared with a majority baseline (Naive Bayes was tested in Phases 3 and 4).
+The project uses articles from FakeNewsNet (GossipCop and PolitiFact). Models are TF-IDF + Logistic Regression and Linear SVM, compared with a majority baseline (Naive Bayes was tested in Phases 3 and 4). Phase 5 adds a frozen sentence-embedding baseline (all-MiniLM-L6-v2 + Logistic Regression) and an adversarial publisher-invariant MLP (gradient reversal layer, lambda = 0, 0.5, 1.0). The encoder is not fine-tuned.
 
 **Main findings**
 
 | Question | Result |
 | --- | --- |
 | Unseen publishers (Logistic Regression F1, 20 seeds) | 0.631 random vs 0.614 held-out; drop 0.017, 95% CI -0.023 to 0.057 |
-| Is the publisher name a shortcut? | Publisher-only model: balanced accuracy 0.635 (random) falls to 0.500 (held-out); the text model does not depend mainly on it |
-| Unseen source | GossipCop to PolitiFact: recall 0.122, ROC-AUC 0.386 (below chance) |
-| Main error | Missed fake news; threshold tuning raises recall 0.540 to 0.650 but doubles false alarms |
+| Is the publisher name a shortcut? | Publisher-only model: balanced accuracy 0.636 (random) falls to 0.500 (held-out); the text model does not depend mainly on it |
+| Sentence embeddings (MiniLM + LR) | F1 0.583 random vs 0.599 held-out; same picture as TF-IDF |
+| Does adversarial training help? | No measurable gain: held-out F1 0.589 / 0.593 / 0.587 for lambda = 0 / 0.5 / 1.0 |
+| Unseen source | GossipCop to PolitiFact: recall 0.122, ROC-AUC 0.386 (below chance); the MiniLM and adversarial models are also at or below chance |
+| Main error | Missed fake news; threshold tuning raises recall 0.541 to 0.649 but roughly doubles false alarms (GossipCop false positive rate 0.090 to 0.169) |
 
-Conclusion: robust to unseen publishers inside one source, not robust to an unseen source. Full details are in `report/`.
+Conclusion: robust to unseen publishers inside one source, not robust to an unseen source; a publisher adversary does not help with either. Full details are in `report/`.
 
 ## Project Structure
 
@@ -31,12 +33,12 @@ Conclusion: robust to unseen publishers inside one source, not robust to an unse
 │   ├── phase2.ipynb                Phase 2: data collection and cleaning
 │   ├── phase3.ipynb                Phase 3: model development
 │   ├── Phase4.ipynb                Phase 4: evaluation and comparative analysis
-│   └── Phase5.ipynb                Phase 5: 20-seed analysis (writes results/)
+│   └── Phase5.ipynb                Phase 5: 20-seed analysis, MiniLM baseline, adversarial training (writes results/)
 ├── datasets/
 │   └── fakenewsnet_cleaned_final.csv   (and the other dataset files)
 ├── models/
 │   └── tfidf_logreg.pkl            final TF-IDF + Logistic Regression pipeline
-├── results/                        tables and figures written by Phase5.ipynb
+├── results/                        tables, figures and embeddings written by Phase5.ipynb
 └── report/
     ├── report.pdf
     └── report.tex
@@ -45,7 +47,8 @@ Conclusion: robust to unseen publishers inside one source, not robust to an unse
 ## Requirements
 
 * Python 3.11 or later (tested in Google Colab, CPU only)
-* Pinned versions are in `requirements.txt`: numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1, scipy 1.16.3, matplotlib 3.10.0, joblib, jupyter
+* Pinned versions are in `requirements.txt`: numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1, scipy 1.16.3, matplotlib 3.10.0, sentence-transformers 5.7.0, torch 2.14.1 (CPU build), joblib, jupyter
+* Internet access the first time Phase 5 runs, to download the all-MiniLM-L6-v2 weights from Hugging Face
 
 The saved model was created with scikit-learn 1.6.1. Use that version to load it without warnings.
 
@@ -125,7 +128,7 @@ cd notebooks
 jupyter notebook Phase5.ipynb
 ```
 
-Phase 5 performs deeper analysis using masked article text and 20 different seeds (0 to 19). Runtime is about 3 minutes.
+Phase 5 performs deeper analysis using masked article text and 20 different seeds (0 to 19). The TF-IDF part (sections 1 to 15) takes about 3 minutes. The MiniLM and adversarial parts (sections 16 and 17) were not timed.
 
 It includes:
 
@@ -139,8 +142,13 @@ It includes:
 * PolitiFact sample weighting
 * Top feature analysis
 * Figures and summary of findings
+* Near-duplicate check (repeated stories between train and test)
+* Sentence-embedding baseline (all-MiniLM-L6-v2, frozen, + Logistic Regression): random vs held-out split and cross-source test
+* Adversarial publisher-invariant training (MLP with a gradient reversal layer, lambda = 0, 0.5, 1.0): random vs held-out split and cross-source test (one seed)
 
-Generated outputs are saved inside the `results/` directory. The final cell of the notebook fits the final model on all 2,095 articles and saves it to `models/tfidf_logreg.pkl`.
+Section 16 installs sentence-transformers with `%pip install -q sentence-transformers` if it is not already installed.
+
+Generated outputs are saved inside the `results/` directory, including `phase5_*.csv` tables (for example `phase5_near_duplicates.csv`, `phase5_transformer_*.csv`, `phase5_adversarial_*.csv`) and the embeddings file `embeddings_minilm.npy`. The model-saving cell (section 14) fits the final TF-IDF + Logistic Regression model on all 2,095 articles and saves it to `models/tfidf_logreg.pkl`. The MiniLM and adversarial models are only evaluated in the notebook and are not saved.
 
 ## Using the Trained Model
 
@@ -152,7 +160,7 @@ python predict.py --file article.txt
 python predict.py --file article.txt --threshold -0.17
 ```
 
-The last command uses the tuned threshold from the report (-0.170), which finds more fake articles but gives more false alarms. Articles should have at least 50 words.
+The last command uses a tuned threshold (about -0.17; the final 20-seed run chose -0.162 on average, see report Section 5.3), which finds more fake articles but gives more false alarms. Articles should have at least 50 words.
 
 The model is trained mostly on GossipCop (entertainment) articles and is not reliable on other sources (see report, Section 5.2).
 
@@ -183,7 +191,7 @@ The notebooks generate performance tables, statistical comparisons, publisher-re
 
 ## Reproducibility
 
-* All splits use fixed seeds (Phase 5: 0 to 19; Phase 4: 5 seeds), so a re-run with the versions in `requirements.txt` gives the same numbers.
+* All splits use fixed seeds (Phase 5: 0 to 19; Phase 4: 5 seeds), and the adversarial network sets the PyTorch seed for each run, so a re-run with the versions in `requirements.txt` gives the same numbers.
 * Other scikit-learn versions can change how publishers are assigned to cross-validation folds, which slightly shifts the grouped cross-validation tables (for example, the Daily Mail false negative rate was 0.40 and became 0.47 on one re-run). The conclusions do not change.
 
 ## Data Note
