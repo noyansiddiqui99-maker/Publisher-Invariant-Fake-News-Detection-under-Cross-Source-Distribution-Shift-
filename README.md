@@ -8,6 +8,8 @@ This project investigates whether fake news detection models rely on publisher-s
 
 The project uses articles from FakeNewsNet (GossipCop and PolitiFact). Models are TF-IDF + Logistic Regression and Linear SVM, compared with a majority baseline (Naive Bayes was tested in Phases 3 and 4). Phase 5 adds a frozen sentence-embedding baseline (all-MiniLM-L6-v2 + Logistic Regression) and an adversarial publisher-invariant MLP (gradient reversal layer, lambda = 0, 0.5, 1.0). The encoder is not fine-tuned.
 
+A Streamlit web app (`app.py`) lets you check an article with the saved model and browse the results.
+
 **Main findings**
 
 | Question | Result |
@@ -26,12 +28,13 @@ Conclusion: robust to unseen publishers inside one source, not robust to an unse
 ```text
 .
 ├── README.md
-├── requirements.txt
-├── predict.py                      demo: classify a new article with the saved model
+├── app.py                          Streamlit web app (GUI)
+├── requirements.txt                packages for the web app only
+├── requirements-notebooks.txt      packages for the notebooks (includes PyTorch and Jupyter)
+├── predict.py                      command-line demo: classify a new article with the saved model
 ├── notebooks/
-│   ├── phase1.ipynb                Phase 1
-│   ├── phase2.ipynb                Phase 2: data collection and cleaning
-│   ├── phase3.ipynb                Phase 3: model development
+│   ├── Phase2.ipynb                Phase 2: data collection and cleaning
+│   ├── Phase3.ipynb                Phase 3: model development
 │   ├── Phase4.ipynb                Phase 4: evaluation and comparative analysis
 │   └── Phase5.ipynb                Phase 5: 20-seed analysis, MiniLM baseline, adversarial training (writes results/)
 ├── datasets/
@@ -39,15 +42,16 @@ Conclusion: robust to unseen publishers inside one source, not robust to an unse
 ├── models/
 │   └── tfidf_logreg.pkl            final TF-IDF + Logistic Regression pipeline
 ├── results/                        tables, figures and embeddings written by Phase5.ipynb
+├── reports/                        earlier phase reports (Phase 1 to Phase 4)
 └── report/
-    ├── report.pdf
-    └── report.tex
+    └── F26-08_Final_Report.pdf     final report
 ```
 
 ## Requirements
 
 * Python 3.11 or later (tested in Google Colab, CPU only)
-* Pinned versions are in `requirements.txt`: numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1, scipy 1.16.3, matplotlib 3.10.0, sentence-transformers 5.7.0, torch 2.14.1 (CPU build), joblib, jupyter
+* **Web app and `predict.py`:** `requirements.txt` (streamlit, scikit-learn 1.6.1, numpy, pandas, joblib)
+* **Notebooks:** `requirements-notebooks.txt` (numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1, scipy 1.16.3, matplotlib 3.10.0, sentence-transformers 5.7.0, torch 2.14.1 (CPU build), joblib, jupyter)
 * Internet access the first time Phase 5 runs, to download the all-MiniLM-L6-v2 weights from Hugging Face
 
 The saved model was created with scikit-learn 1.6.1. Use that version to load it without warnings.
@@ -57,8 +61,8 @@ The saved model was created with scikit-learn 1.6.1. Use that version to load it
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
-cd <repository-folder>
+git clone https://github.com/noyansiddiqui99-maker/Publisher-Invariant-Fake-News-Detection-under-Cross-Source-Distribution-Shift-.git
+cd Publisher-Invariant-Fake-News-Detection-under-Cross-Source-Distribution-Shift-
 ```
 
 ### 2. Create a virtual environment
@@ -83,11 +87,19 @@ source venv/bin/activate
 
 ### 3. Install dependencies
 
+For the web app and `predict.py`:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Add the dataset
+For the notebooks (Phase 4 and Phase 5):
+
+```bash
+pip install -r requirements-notebooks.txt
+```
+
+### 4. Add the dataset (notebooks only)
 
 The notebooks read `fakenewsnet_cleaned_final.csv` from the folder they are run in. Copy it next to the notebooks:
 
@@ -95,9 +107,31 @@ The notebooks read `fakenewsnet_cleaned_final.csv` from the folder they are run 
 cp datasets/fakenewsnet_cleaned_final.csv notebooks/
 ```
 
+On Windows, use `copy datasets\fakenewsnet_cleaned_final.csv notebooks\`.
+
 The file is used by both the Phase 4 and Phase 5 notebooks.
 
-## Usage
+## Web App (GUI)
+
+The app is built with Streamlit. Run it from the repository root:
+
+```bash
+streamlit run app.py
+```
+
+It opens in your browser at `http://localhost:8501`. Press `Ctrl+C` in the terminal to stop it.
+
+The app has three tabs:
+
+* **Check article:** paste an article (or load a sample), click *Check article* and get FAKE or REAL with the model score. A sidebar slider sets the decision threshold, with buttons for the default (0) and the tuned value (-0.162). A "Why this prediction?" section shows the words that pushed the score toward fake or real, and the result can be downloaded as a CSV.
+* **Results:** the tables and figures saved in `results/` by the Phase 5 notebook.
+* **About:** project summary, main findings and limitations.
+
+The app uses the saved TF-IDF + Logistic Regression model only. It applies the same masking rule as the notebooks (through `predict.py`), and the score is not a probability. It gives a model prediction based on writing style and is not a fact check.
+
+A hosted copy can be deployed on Streamlit Community Cloud: choose `app.py` as the main file and Python 3.12.
+
+## Usage (Notebooks)
 
 ### Phase 4 — Evaluation and Comparative Analysis
 
@@ -150,7 +184,7 @@ Section 16 installs sentence-transformers with `%pip install -q sentence-transfo
 
 Generated outputs are saved inside the `results/` directory, including `phase5_*.csv` tables (for example `phase5_near_duplicates.csv`, `phase5_transformer_*.csv`, `phase5_adversarial_*.csv`) and the embeddings file `embeddings_minilm.npy`. The model-saving cell (section 14) fits the final TF-IDF + Logistic Regression model on all 2,095 articles and saves it to `models/tfidf_logreg.pkl`. The MiniLM and adversarial models are only evaluated in the notebook and are not saved.
 
-## Using the Trained Model
+## Using the Trained Model (Command Line)
 
 `predict.py` loads the saved model, applies the same masking rule as the notebooks and prints FAKE or REAL with the model score.
 
@@ -187,11 +221,11 @@ This evaluates performance when the source of the articles changes.
 
 ## Results
 
-The notebooks generate performance tables, statistical comparisons, publisher-related analysis, error analysis, and visualizations in `results/`. These outputs are used in the final report (`report/report.pdf`).
+The notebooks generate performance tables, statistical comparisons, publisher-related analysis, error analysis, and visualizations in `results/`. These outputs are used in the final report (`report/F26-08_Final_Report.pdf`) and shown in the web app's Results tab.
 
 ## Reproducibility
 
-* All splits use fixed seeds (Phase 5: 0 to 19; Phase 4: 5 seeds), and the adversarial network sets the PyTorch seed for each run, so a re-run with the versions in `requirements.txt` gives the same numbers.
+* All splits use fixed seeds (Phase 5: 0 to 19; Phase 4: 5 seeds), and the adversarial network sets the PyTorch seed for each run, so a re-run with the versions in `requirements-notebooks.txt` gives the same numbers.
 * Other scikit-learn versions can change how publishers are assigned to cross-validation folds, which slightly shifts the grouped cross-validation tables (for example, the Daily Mail false negative rate was 0.40 and became 0.47 on one re-run). The conclusions do not change.
 
 ## Data Note
@@ -205,3 +239,4 @@ FakeNewsNet provides only article URLs and titles. The article text was crawled 
 * Phase 5 creates the `results/` directory automatically.
 * Phase 4 outputs are saved in the current working directory.
 * Running all cells in order is recommended.
+* Run `streamlit run app.py` and `python predict.py` from the repository root so `models/` and `results/` are found.
